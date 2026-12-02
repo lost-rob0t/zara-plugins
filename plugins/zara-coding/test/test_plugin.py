@@ -50,7 +50,7 @@ class CodingPluginTests(unittest.TestCase):
     def test_factory_metadata_matches_registry_contract(self):
         plugin = create_plugin()
         self.assertEqual(plugin.metadata.name, "zara-coding")
-        self.assertEqual(plugin.metadata.version, "0.1.0")
+        self.assertEqual(plugin.metadata.version, "0.2.0")
         self.assertEqual(plugin.metadata.api_version, "1")
 
     def test_tool_surface_requires_approval_only_for_mutation(self):

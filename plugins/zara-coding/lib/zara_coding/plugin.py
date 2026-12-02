@@ -21,7 +21,7 @@ from .worktree import (
 )
 
 
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.2.0"
 APPROVAL_METADATA = {"zara_requires_approval": True}
 
 
@@ -30,7 +30,7 @@ class ZaraCodingPlugin(ServicePlugin):
         name="zara-coding",
         version=PLUGIN_VERSION,
         api_version="1",
-        description="Bounded repository evidence and Prolog-RLM coding harness preflight",
+        description="Bounded repository evidence, Prolog-enforced git worktree workflow, and Prolog-RLM coding harness preflight",
     )
 
     def __init__(self) -> None:

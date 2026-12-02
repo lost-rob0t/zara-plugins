@@ -158,6 +158,78 @@ def remove_detached_worktree(
     return {"path": str(target_path), "head": expected_head, "removed": True}
 
 
+def add_branch_worktree(
+    inspector: RepositoryInspector,
+    repository: Path,
+    target: Path,
+    branch: str,
+    expected_head: str,
+) -> dict[str, object]:
+    branch = _require_branch_name(branch)
+    inspector._require_full_object_id(expected_head)
+    root = inspector._repository_root(repository)
+    target_path = _resolve_target(inspector, target)
+    if target_path.exists() or target_path.is_symlink():
+        raise CodingError("worktree target already exists")
+    if not target_path.parent.is_dir():
+        raise CodingError("worktree target parent must be an existing directory")
+
+    try:
+        resolved = inspector._git(root, "rev-parse", "--verify", f"{expected_head}^{{commit}}").strip()
+    except CodingError as exc:
+        raise CodingError("expected_head is not a commit in this repository") from exc
+    if resolved.lower() != expected_head.lower():
+        raise CodingError("expected_head must identify the commit object directly")
+
+    inspector._git(root, "check-ref-format", f"refs/heads/{branch}")
+    inspector._git(root, "worktree", "add", "-b", branch, str(target_path), expected_head)
+    try:
+        try:
+            record = _find_worktree(inspector, root, target_path)
+        except CodingError as exc:
+            raise CodingError("created worktree was not registered") from exc
+        if (
+            record["detached"] is not False
+            or record["branch"] != branch
+            or not isinstance(record["head"], str)
+            or record["head"].lower() != expected_head.lower()
+        ):
+            raise CodingError("created worktree identity changed after creation")
+    except CodingError as proof_error:
+        try:
+            _rollback_branch_worktree(inspector, root, target_path, branch, expected_head)
+        except CodingError as rollback_error:
+            raise CodingError(f"{proof_error}; rollback could not safely remove created worktree") from rollback_error
+        raise CodingError(f"{proof_error}; created worktree rolled back") from proof_error
+    return {"path": str(target_path), "head": expected_head, "branch": branch}
+
+
+def _rollback_branch_worktree(
+    inspector: RepositoryInspector,
+    root: Path,
+    target_path: Path,
+    branch: str,
+    expected_head: str,
+) -> None:
+    inspector._git(root, "worktree", "remove", "--force", str(target_path))
+    inspector._git(root, "update-ref", "-d", f"refs/heads/{branch}", expected_head)
+    inspector._git(root, "worktree", "prune")
+    for remaining in inspector.worktrees(root, limit=100):
+        if remaining["path"] == str(target_path):
+            raise CodingError("created worktree remained registered after rollback")
+
+
+MAX_BRANCH_NAME_CHARS = 256
+
+
+def _require_branch_name(branch: str) -> str:
+    if not isinstance(branch, str) or not branch or len(branch) > MAX_BRANCH_NAME_CHARS:
+        raise ValueError(f"branch must be a non-empty string of at most {MAX_BRANCH_NAME_CHARS} characters")
+    if any(ord(character) < 32 or ord(character) == 127 for character in branch):
+        raise ValueError("branch must not contain control characters")
+    return branch
+
+
 def _rollback_created_worktree(
     inspector: RepositoryInspector,
     repository: Path,

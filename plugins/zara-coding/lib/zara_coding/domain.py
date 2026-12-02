@@ -97,6 +97,14 @@ class RepositoryInspector:
             "changed_paths": changed_paths,
         }
 
+    def remotes(self, path: Path) -> str:
+        root = self._repository_root(path)
+        return self._git(root, "remote", "-v")
+
+    def common_dir(self, path: Path) -> str:
+        root = self._repository_root(path)
+        return self._git(root, "rev-parse", "--git-common-dir").strip()
+
     def _changed_paths(self, root: Path) -> list[str]:
         changed = set(filter(None, self._git(root, "diff", "--name-only", "HEAD").splitlines()))
         untracked = set(filter(None, self._git(root, "ls-files", "--others", "--exclude-standard").splitlines()))

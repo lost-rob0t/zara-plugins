@@ -4,6 +4,12 @@
 
 - Move project-owned symbolic expert source to `lost-rob0t/dotfiles/.zara/experts/`; zara-plugins retains runtime and adapter ownership rather than duplicate expert KBs.
 
+### zara-coding 0.2.0
+- Add a Prolog-enforced git workflow surface: worktree-required work, protected-branch and detached-head guards, and policy-derived linked worktree creation with identity proofs and rollback.
+- Route Forgejo/Gitea repositories through `tea` and GitHub repositories through `gh`; end-of-work sync pushes every classified host remote (both when both exist) with per-target fail-closed results and a post-push staleness guard.
+- Read repository `git_policy/2` policy facts from each project's durable `.prolog/kb` through a closed textual reader; unknown keys, malformed facts, and conflicting values fail closed.
+- Evaluate workflow policy through a selectable backend: the canonical Prolog-RLM checkout when ready, or a plugin-shipped native shim with the same facade; `coding.status` reports the active backend.
+
 ### zara-expert
 - Add provider-free PrologExpert, PythonExpert, and NimExpert adapters over canonical Dotfiles-owned expert sources.
 - Route applicability, evidence, diagnostics, style rules, repair preview/verification, and explanation through host-issued registered-predicate authority with `max_model_calls=0`.
