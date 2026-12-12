@@ -383,6 +383,82 @@ class ForgetTest(Harness):
         self.assertEqual(result["deleted"], 0)
 
 
+class MixedExportFailureTest(Harness):
+    def _refusal(self):
+        return ValueError(
+            "refusing to store social conversation 'guild-chan': author "
+            "'333' is not opted in"
+        )
+
+    def test_social_refusal_stores_no_personal_records_and_is_structured(self):
+        self.service.settings = self.social_settings()
+        path = self.archive(
+            [
+                {"conversation_id": "c1", "title": "Personal"},
+                {
+                    "conversation_id": "guild-chan",
+                    "title": "Channel",
+                    "memory_scope": "social",
+                },
+            ]
+        )
+        self.service.bridge.social_error = self._refusal()
+
+        result = self.service.import_export(str(path), dry_run=False, consent=True)
+
+        self.assertEqual(result["status"], "error")
+        self.assertIn("not opted in", result["error"])
+        self.assertEqual(result["partial_state"]["social"], None)
+        self.assertEqual(result["partial_state"]["personal"], None)
+        self.assertEqual(self.service.bridge.calls, ["social"])
+        self.assertEqual(self.service.bridge.personal_calls, [])
+        self.assertFalse((self.state_dir / "manifest.json").exists())
+
+    def test_personal_failure_after_social_stores_reports_partial_state(self):
+        self.service.settings = self.social_settings()
+        path = self.archive(
+            [
+                {"conversation_id": "c1", "title": "Personal"},
+                {
+                    "conversation_id": "guild-chan",
+                    "title": "Channel",
+                    "memory_scope": "social",
+                },
+            ]
+        )
+        self.service.bridge.personal_error = RuntimeError(
+            "Imported memory could not be stored: disk full"
+        )
+
+        result = self.service.import_export(str(path), dry_run=False, consent=True)
+
+        self.assertEqual(result["status"], "error")
+        self.assertIn("disk full", result["error"])
+        self.assertEqual(self.service.bridge.calls, ["social", "personal"])
+        self.assertEqual(result["partial_state"]["social"]["stored"], 1)
+        self.assertEqual(result["partial_state"]["personal"], None)
+        self.assertIn(
+            "forget_chat_import(source='fakechat')", result["recovery_hint"]
+        )
+        self.assertFalse((self.state_dir / "manifest.json").exists())
+
+    def test_success_path_applies_social_before_personal(self):
+        self.service.settings = self.social_settings()
+        path = self.archive(
+            [
+                {"conversation_id": "c1", "title": "Personal"},
+                {
+                    "conversation_id": "guild-chan",
+                    "title": "Channel",
+                    "memory_scope": "social",
+                },
+            ]
+        )
+        result = self.service.import_export(str(path), dry_run=False, consent=True)
+        self.assertEqual(result["status"], "imported")
+        self.assertEqual(self.service.bridge.calls, ["social", "personal"])
+
+
 class DefaultStateDirTest(unittest.TestCase):
     def _state_dir_for(self, environ, monkeypatch_home=None):
         from unittest import mock

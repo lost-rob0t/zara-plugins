@@ -58,6 +58,7 @@ class FakeBridge:
     """Records every memory-surface call; never touches real memory."""
 
     def __init__(self):
+        self.calls = []
         self.personal_calls = []
         self.social_calls = []
         self.delete_calls = []
@@ -72,8 +73,13 @@ class FakeBridge:
             "by_kind": {},
             "by_collection": {},
         }
+        self.personal_error = None
+        self.social_error = None
 
     def apply_personal(self, records, *, source, exclude_conversation_ids=None):
+        self.calls.append("personal")
+        if self.personal_error is not None:
+            raise self.personal_error
         excluded = set(exclude_conversation_ids or [])
         kept = [
             record
@@ -102,6 +108,9 @@ class FakeBridge:
 
     def apply_social(self, records, *, source, author_ids_by_conversation=None,
                      exclude_conversation_ids=None):
+        self.calls.append("social")
+        if self.social_error is not None:
+            raise self.social_error
         self.social_calls.append(
             {
                 "records": list(records),

@@ -32,7 +32,11 @@ the manager re-checks consent against `[memory]` and fails closed).
 
 `chat_import.search` returns cited hits: text with a `(YYYY-MM-DD)` date
 suffix plus `source` / `conversation_id` / `export_sha`, so a hit can be
-cited and then fetched. Social hits are always speaker-attributed.
+cited and then fetched. Social hits are always speaker-attributed. A
+`source` filter over-fetches a bounded window (`k * 4`) before trimming to
+`k`, so matches that rank beyond the naive first window still fill the
+result — the manager-side retrieval API cannot filter by source directly.
+
 `chat_import.fetch` never paraphrases from memory: it re-parses the
 registered archive with the provider and renders that conversation's record
 verbatim (title, distilled record text, role census, real timestamps,

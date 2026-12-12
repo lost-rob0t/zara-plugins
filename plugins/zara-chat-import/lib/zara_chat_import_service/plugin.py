@@ -46,7 +46,9 @@ TOOL_DESCRIPTIONS = {
         "Search imported chat history (personal and imported kinds) and the "
         "social corpus with dates and citations. Each hit carries source, "
         "conversation_id and export_sha so you can cite-then-fetch the full "
-        "conversation; social hits are always speaker-attributed."
+        "conversation; social hits are always speaker-attributed. A source "
+        "filter over-fetches a bounded window (k times 4) and trims to k so "
+        "matches beyond the naive first window still fill the result."
     ),
     "chat_import.fetch": (
         "Fetch one imported conversation's record straight from the "

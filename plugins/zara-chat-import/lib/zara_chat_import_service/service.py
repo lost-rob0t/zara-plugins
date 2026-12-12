@@ -180,18 +180,28 @@ class ChatImportService:
                 "make sure the authors are opted in under [memory]"
             )
 
-        personal_result = self.bridge.apply_personal(
-            routed["personal"],
-            source=provider_id,
-            exclude_conversation_ids=exclude_list,
-        )
         social_result = None
-        if routed["social"]:
-            social_result = self.bridge.apply_social(
-                routed["social"],
+        personal_result = None
+        try:
+            if routed["social"]:
+                social_result = self.bridge.apply_social(
+                    routed["social"],
+                    source=provider_id,
+                    author_ids_by_conversation=social_mapping,
+                    exclude_conversation_ids=exclude_list,
+                )
+            personal_result = self.bridge.apply_personal(
+                routed["personal"],
                 source=provider_id,
-                author_ids_by_conversation=social_mapping,
                 exclude_conversation_ids=exclude_list,
+            )
+        except (ValueError, RuntimeError) as error:
+            return self._partial_failure_result(
+                provider_id,
+                str(path_or_uri),
+                str(error),
+                social_result,
+                personal_result,
             )
 
         manifest_entry = {
@@ -216,6 +226,40 @@ class ChatImportService:
             "social": social_result,
             "manifest_updated": True,
             "forget_hint": f"forget_chat_import(source='{provider_id}')",
+        }
+
+    @staticmethod
+    def _partial_failure_result(
+        provider_id,
+        path,
+        error,
+        social_result,
+        personal_result,
+    ) -> Dict[str, Any]:
+        partial = {"social": social_result, "personal": personal_result}
+        stored_bits = []
+        if social_result is not None:
+            stored_bits.append(
+                f"{social_result['stored']} social records stored"
+            )
+        if personal_result is not None:
+            stored_bits.append(
+                f"{personal_result['stored']} personal records stored"
+            )
+        state = (
+            "; ".join(stored_bits) if stored_bits else "nothing was stored"
+        )
+        return {
+            "status": "error",
+            "error": f"import failed before completion: {error} ({state})",
+            "source": provider_id,
+            "path": path,
+            "partial_state": partial,
+            "recovery_hint": (
+                "If any records were stored, "
+                f"forget_chat_import(source='{provider_id}') removes them; "
+                "fix the refusal or failure and re-run the import."
+            ),
         }
 
     def search(

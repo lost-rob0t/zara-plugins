@@ -15,10 +15,19 @@ MAX_SEARCH_K = 20
 DEFAULT_SEARCH_K = 5
 
 
+SOURCE_FILTER_OVERFETCH_FACTOR = 4
+
+
 def clamp_k(value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         return DEFAULT_SEARCH_K
     return max(1, min(MAX_SEARCH_K, value))
+
+
+def _filter_window(k: int, source: Optional[str]) -> int:
+    if not source:
+        return k
+    return k * SOURCE_FILTER_OVERFETCH_FACTOR
 
 
 def _entry_field(entry: Mapping[str, Any], name: str) -> Any:
@@ -130,9 +139,10 @@ class MemoryBridge:
         from zara.memory import memory_entry_date_suffix
 
         limit = clamp_k(k)
+        window = _filter_window(limit, source)
         entries = self._manager.retrieve(
             query,
-            k=limit,
+            k=window,
             time_start=time_start,
             time_end=time_end,
             sort_by_time=sort_by_time,
@@ -149,6 +159,8 @@ class MemoryBridge:
                     "citation": _render_citation(entry),
                 }
             )
+            if len(rendered) >= limit:
+                break
         return rendered[:limit]
 
     def search_social(
@@ -163,7 +175,8 @@ class MemoryBridge:
         )
 
         limit = clamp_k(k)
-        entries = self._manager.retrieve_social(query, k=limit)
+        window = _filter_window(limit, source)
+        entries = self._manager.retrieve_social(query, k=window)
         rendered = []
         for entry in entries:
             entry_source = _entry_field(entry, "source") or ""
@@ -177,4 +190,6 @@ class MemoryBridge:
                     "citation": _render_social_citation(entry),
                 }
             )
+            if len(rendered) >= limit:
+                break
         return rendered[:limit]

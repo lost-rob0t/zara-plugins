@@ -180,12 +180,12 @@ class ImportManifest:
     def _persist(self, data: Dict[str, Any]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         temp_path = self._path.with_name(f"{self._path.name}.tmp")
-        temp_path.write_text(
-            json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        descriptor = os.open(
+            temp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600
         )
-        os.chmod(temp_path, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(data, indent=2, sort_keys=True) + "\n")
         os.replace(temp_path, self._path)
-        os.chmod(self._path, 0o600)
 
     def save(self) -> None:
         self._persist(self.load())
