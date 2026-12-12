@@ -47,6 +47,27 @@ def tool_field(tool, field):
 
 
 class PluginMetadataContractTest(unittest.TestCase):
+    def test_registry_entry_agrees_with_metadata_exactly(self):
+        import json
+        from pathlib import Path
+
+        registry_path = Path(__file__).resolve().parents[3] / "plugins.json"
+        if not registry_path.is_file():
+            self.skipTest("plugins.json not found beside the plugin tree")
+        entry = next(
+            item
+            for item in json.loads(registry_path.read_text(encoding="utf-8"))[
+                "plugins"
+            ]
+            if item["name"] == PLUGIN_NAME
+        )
+        metadata = ZaraChatImportPlugin().metadata
+        self.assertEqual(entry["name"], metadata.name)
+        self.assertEqual(entry["version"], metadata.version)
+        self.assertEqual(entry["api_version"], metadata.api_version)
+        self.assertEqual(entry["plugin_type"], metadata.plugin_type)
+        self.assertEqual(entry["description"], metadata.description)
+
     def test_metadata_matches_registry_publication_values(self):
         plugin = ZaraChatImportPlugin()
         metadata = plugin.metadata
