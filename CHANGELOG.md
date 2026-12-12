@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `zara-chat-import` 0.1.0: consent-gated chat export import into Zara memory (preview-first import with masked account email, per-conversation do-not-remember and exclusion reporting; personal and consented social routing), cited dated search across personal + social surfaces, archive-faithful conversation fetch from the registered export, per-source manifest status, and previewed source/channel forget through the memory delete API. XDG-private manifest state, no network access, memory writes only through MemoryManager.
+
 - Move project-owned symbolic expert source to `lost-rob0t/dotfiles/.zara/experts/`; zara-plugins retains runtime and adapter ownership rather than duplicate expert KBs.
 
 ### zara-expert
