@@ -383,6 +383,34 @@ class ForgetTest(Harness):
         self.assertEqual(result["deleted"], 0)
 
 
+class DefaultStateDirTest(unittest.TestCase):
+    def _state_dir_for(self, environ, monkeypatch_home=None):
+        from unittest import mock
+
+        import zara_chat_import_service.service as service_module
+
+        with mock.patch.dict("os.environ", environ, clear=False):
+            if monkeypatch_home is not None:
+                with mock.patch.object(
+                    service_module.Path, "home", return_value=Path(monkeypatch_home)
+                ):
+                    return service_module._default_state_dir()
+            return service_module._default_state_dir()
+
+    def test_xdg_config_home_wins(self):
+        state = self._state_dir_for({"XDG_CONFIG_HOME": "/xdg/config"})
+        self.assertEqual(
+            state, Path("/xdg/config") / "zarathushtra" / "plugins" / "chat-import"
+        )
+
+    def test_home_fallback_when_xdg_unset_or_empty(self):
+        state = self._state_dir_for({"XDG_CONFIG_HOME": ""}, "/fake/home")
+        self.assertEqual(
+            state,
+            Path("/fake/home/.config") / "zarathushtra" / "plugins" / "chat-import",
+        )
+
+
 class SocialAuthorMappingTest(unittest.TestCase):
     def test_specific_mapping_wins_over_default(self):
         records = [

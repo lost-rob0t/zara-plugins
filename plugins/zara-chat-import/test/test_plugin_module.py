@@ -179,5 +179,37 @@ class _ScriptedService:
         return dict(self._payload)
 
 
+class _FakeRuntime:
+    def __init__(self, configuration):
+        self.configuration = configuration
+
+
+class PluginLifecycleTest(unittest.TestCase):
+    def test_start_reads_the_plugin_config_section_and_resets_the_service(self):
+        plugin = ZaraChatImportPlugin()
+        plugin._service = _ScriptedService({})
+        plugin.start(_FakeRuntime({"enabled": True, "default_provider": "claude"}))
+        self.assertIsNone(plugin._service)
+        self.assertEqual(plugin._settings, {"enabled": True, "default_provider": "claude"})
+
+    def test_stop_resets_the_service(self):
+        plugin = ZaraChatImportPlugin()
+        plugin._service = _ScriptedService({})
+        plugin.stop()
+        self.assertIsNone(plugin._service)
+
+    def test_non_dict_configuration_is_ignored(self):
+        plugin = ZaraChatImportPlugin()
+        plugin.start(_FakeRuntime(None))
+        self.assertEqual(plugin._settings, {})
+        plugin.start(_FakeRuntime("garbage"))
+        self.assertEqual(plugin._settings, {})
+
+    def test_missing_configuration_attribute_is_tolerated(self):
+        plugin = ZaraChatImportPlugin()
+        plugin.start(object())
+        self.assertEqual(plugin._settings, {})
+
+
 if __name__ == "__main__":
     unittest.main()
